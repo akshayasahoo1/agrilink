@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load humanize %}{% block title %}Crop prices{% endblock %}
+{% block content %}<div class="wrap page">
+<div class="head"><div><h1>Crop prices</h1><p class="muted" style="margin:6px 0 0">Average modal price across all mandis, with the change since last week.</p></div><a class="btn ghost" href="{% url 'rates' %}">All mandi rates</a></div>
+<form class="filters" method="get"><div><label for="q">Search crop</label><input class="input" id="q" name="q" value="{{ q }}" placeholder="e.g. wheat"></div>
+<div><label for="cat">Category</label><select class="input" id="cat" name="category"><option value="">All categories</option>{% for k, v in cats %}<option value="{{ k }}" {% if k == cat %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div><button class="btn">Apply filters</button></form>
+<div class="grid g4">{% for s in rows %}<a class="card crop" href="{% url 'commodity' s.c.pk %}">
+<div class="top"><span class="em">{{ s.c.emoji }}</span>{% include '_change.html' %}</div><h3 style="margin:8px 0 0">{{ s.c.name }}</h3><span class="muted sm">{{ s.c.category }}</span>
+<div class="price num">₹{{ s.cur|intcomma }} <small>/quintal</small></div>
+<div class="sm muted" style="margin-top:6px">Best: {{ s.best.market.name }} (₹{{ s.best.modal_price|intcomma }})</div>
+{% if s.above_msp is not None %}<div class="sm" style="margin-top:6px"><span class="badge {% if s.above_msp >= 0 %}up{% else %}down{% endif %}">{% if s.above_msp >= 0 %}{{ s.above_msp }}% above MSP{% else %}{{ s.above_msp }}% below MSP{% endif %}</span></div>{% endif %}
+</a>{% empty %}<div class="card empty" style="grid-column:1/-1">No crops match your filters. <a href="{% url 'prices' %}">Clear filters</a></div>{% endfor %}</div></div>{% endblock %}

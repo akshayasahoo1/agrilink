@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% load humanize %}{% block title %}{{ c.name }} price{% endblock %}
+{% block content %}<div class="wrap page">
+<div class="head"><div><a class="sm" href="{% url 'prices' %}">← All crops</a><h1>{{ c.emoji }} {{ c.name }}</h1><span class="muted">{{ c.category }}{% if s %} · updated {{ s.date|date:"d M Y" }}{% endif %}</span></div>
+<div class="row" style="gap:10px"><a class="btn ghost" href="{% url 'alerts' %}?commodity={{ c.pk }}">🔔 Set price alert</a><a class="btn gold" href="{% url 'listings' %}?commodity={{ c.pk }}">{{ n_listings }} listing{{ n_listings|pluralize }}</a></div></div>
+{% if not s %}<div class="card empty">No price data yet for this crop. <a href="{% url 'report_price' %}">Report the first price</a>.</div>{% else %}
+<div class="grid side"><div class="stack">
+<div class="card"><div class="row"><div><span class="muted sm">Average price across mandis</span><div class="kpi"><b class="num">₹{{ s.cur|intcomma }} <small class="muted" style="font:500 .9rem 'DM Sans'">/quintal</small></b></div></div>
+<div>{% include '_change.html' %} <span class="muted sm">vs last week</span></div>
+<div class="range" role="group" aria-label="Chart range"><button data-d="7">7d</button><button data-d="30" class="on">30d</button><button data-d="90">90d</button></div></div>
+<div class="chart" style="margin-top:14px"><canvas id="trend" role="img" aria-label="Price trend chart"></canvas></div></div>
+<div class="card"><h3>Price by mandi today</h3><div class="chart" style="height:{{ rates|length|add:2 }}0px;min-height:220px"><canvas id="bars" role="img" aria-label="Mandi price comparison"></canvas></div></div>
+<div class="card tw"><h3>Mandi-wise rates</h3><table><tr><th>Mandi</th><th>Min</th><th>Modal</th><th>Max</th><th>vs average</th><th></th></tr>
+{% for e in rates %}<tr><td><b>{{ e.market.name }}</b><br><span class="muted sm">{{ e.market.state }}</span></td><td class="num">₹{{ e.min_price|intcomma }}</td><td class="num"><b>₹{{ e.modal_price|intcomma }}</b></td><td class="num">₹{{ e.max_price|intcomma }}</td>
+<td class="num"><span class="{% if e.modal_price >= s.cur %}up{% else %}down{% endif %}">{% if e.diff > 0 %}+{% endif %}₹{{ e.diff|intcomma }}</span></td>
+<td>{% if forloop.first %}<span class="badge gold">Highest</span>{% endif %}{% if not e.verified %}<span class="badge grey">Unverified</span>{% endif %}</td></tr>{% endfor %}</table></div>
+</div>
+<aside class="stack">
+<div class="card"><h3>Where to sell</h3><p style="margin:0"><b>{{ s.best.market.name }}</b> pays the most today at <b class="num">₹{{ s.best.modal_price|intcomma }}</b> per quintal, above the ₹{{ s.cur|intcomma }} average.</p>
+<a class="btn sm ghost" style="margin-top:12px" href="{% url 'calculator' %}?commodity={{ c.pk }}">Estimate my profit →</a></div>
+<div class="card"><h3>7-day outlook</h3>{% if trend %}<p style="margin:0 0 8px"><span class="badge {% if trend.dir == 'rising' %}up{% elif trend.dir == 'falling' %}down{% else %}grey{% endif %}">{{ trend.dir|title }}</span></p>
+<p class="muted sm" style="margin:0">Based on the last two weeks, the average may reach about <b class="num">₹{{ fc|last|intcomma }}</b> ({{ trend.pct }}%). This is a simple trend estimate, not a guarantee.</p>{% else %}<p class="muted">Not enough data for an outlook yet.</p>{% endif %}</div>
+{% if c.msp %}<div class="card"><h3>MSP check</h3><p class="num" style="margin:0 0 8px">Government MSP: <b>₹{{ c.msp|intcomma }}</b></p><div class="note">{% if s.above_msp >= 0 %}Market average is <b>{{ s.above_msp }}% above</b> MSP. You may sell in the open market.{% else %}Market average is <b>{{ s.above_msp|slice:"1:" }}% below</b> MSP. Consider selling to a government procurement centre.{% endif %}</div></div>{% endif %}
+<div class="card"><h3>Seen a different rate?</h3><p class="muted sm">Help other farmers by reporting a price from your mandi.</p><a class="btn sm" href="{% url 'report_price' %}">Report a price</a></div>
+</aside></div>{% endif %}</div>{% endblock %}
+{% block scripts %}{% if s %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ ser|json_script:"ser" }}{{ bar|json_script:"bar" }}
+<script>
+const C=['#2f7d4f','#e8b53a','#3a7ca5','#b5651d','#7a5c99'],fmt=v=>'₹'+Number(v).toLocaleString('en-IN');
+const bar=JSON.parse(document.getElementById('bar').textContent);let ser=JSON.parse(document.getElementById('ser').textContent);let chart;
+function draw(){const n=ser.forecast.length,labels=[...ser.labels,...ser.forecast.map((_,i)=>'+'+(i+1)+'d')],pad=a=>[...a,...Array(n).fill(null)];
+const ds=[{label:'Average',data:pad(ser.avg),borderColor:C[0],backgroundColor:'#2f7d4f22',fill:true,tension:.3,borderWidth:3,pointRadius:0}];
+Object.entries(ser.markets).forEach(([k,v],i)=>ds.push({label:k,data:pad(v),borderColor:C[i+1],tension:.3,borderWidth:1.5,pointRadius:0,hidden:i>1}));
+if(n){const f=Array(ser.avg.length-1).fill(null);f.push(ser.avg.at(-1));ds.push({label:'Outlook',data:[...f,...ser.forecast],borderColor:'#c0392b',borderDash:[6,5],tension:.3,borderWidth:2.5,pointRadius:0})}
+chart?.destroy();chart=new Chart('trend',{type:'line',data:{labels,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.raw)}}},scales:{y:{ticks:{callback:fmt}},x:{ticks:{maxTicksLimit:8}}}}})}
+draw();
+new Chart('bars',{type:'bar',data:{labels:bar.labels,datasets:[{data:bar.modal,backgroundColor:bar.modal.map((_,i)=>i?'#9cc5ad':'#e8b53a'),borderRadius:6}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)}}},scales:{x:{ticks:{callback:fmt}}}}});
+document.querySelectorAll('.range button').forEach(b=>b.onclick=async()=>{document.querySelectorAll('.range button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+const r=await fetch("{% url 'api_series' c.pk %}?days="+b.dataset.d);ser=await r.json();draw()});
+</script>{% endif %}{% endblock %}

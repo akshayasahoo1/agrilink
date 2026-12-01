@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% load humanize %}{% block title %}Profit calculator{% endblock %}
+{% block content %}<div class="wrap page"><div class="head"><div><h1>Profit calculator</h1><p class="muted" style="margin:6px 0 0">Find which mandi leaves the most money in your pocket after transport and commission.</p></div></div>
+<div class="grid side" style="align-items:start"><form class="card" method="get"><h3>Your crop</h3>
+<div class="field"><label for="commodity">Crop</label><select class="input" id="commodity" name="commodity" required><option value="">Choose a crop</option>{% for c in commodities %}<option value="{{ c.pk }}" {% if sel == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="qty">Quantity (quintals)</label><input class="input" id="qty" name="qty" type="number" step="any" min="1" value="{{ f.qty }}"></div>
+<div class="field"><label for="cost">Total cultivation cost (₹)</label><input class="input" id="cost" name="cost" type="number" step="any" min="0" value="{{ f.cost }}"></div>
+<div class="field"><label for="rate">Transport (₹ per quintal per 100 km)</label><input class="input" id="rate" name="rate" type="number" step="any" min="0" value="{{ f.rate }}"></div>
+<div class="field"><label for="comm">Commission and fees (%)</label><input class="input" id="comm" name="comm" type="number" step="any" min="0" value="{{ f.comm }}"></div>
+<div class="grid g2"><div class="field"><label for="state">Your state</label><input class="input" id="state" name="state" value="{{ f.state }}"></div><div class="field"><label for="district">Your district</label><input class="input" id="district" name="district" value="{{ f.district }}"></div></div>
+<button class="btn" style="width:100%;justify-content:center">Compare mandis</button><p class="help" style="margin:10px 0 0">Distance is estimated: about 25 km in your district, 150 km elsewhere in your state, 600 km in other states.</p></form>
+<div class="stack">{% if res %}{% if res.best %}
+<div class="card" style="background:var(--field);color:#fff"><span style="color:#b5cdbd">Best mandi for {{ res.qty|floatformat:"-2" }} q of {{ res.c.name }}</span><h2 style="margin:4px 0;color:var(--wheat)">{{ res.best.e.market.name }}</h2>
+<div class="kpi"><b class="num">₹{{ res.best.net|intcomma }}</b><span style="color:#b5cdbd">estimated take-home{% if res.gain > 0 %}, ₹{{ res.gain|intcomma }} more than the lowest option{% endif %}</span></div></div>
+<div class="card tw"><table><tr><th>Mandi</th><th>Gross</th><th>Transport</th><th>Fees</th><th>Net</th></tr>{% for r in res.rows %}<tr><td><b>{{ r.e.market.name }}</b><br><span class="muted sm">~{{ r.dist }} km · ₹{{ r.e.modal_price|intcomma }}/q</span></td><td class="num">₹{{ r.gross|intcomma }}</td><td class="num">₹{{ r.transport|intcomma }}</td><td class="num">₹{{ r.commission|intcomma }}</td><td class="num"><b class="{% if r.net >= 0 %}up{% else %}down{% endif %}">₹{{ r.net|intcomma }}</b></td></tr>{% endfor %}</table></div>
+{% else %}<div class="card empty">No price data for this crop yet.</div>{% endif %}
+{% else %}<div class="card empty"><div style="font-size:2.5rem">🧮</div><p>Choose a crop and quantity to see your estimated profit at each mandi.</p></div>{% endif %}</div></div></div>{% endblock %}

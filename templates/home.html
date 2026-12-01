@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% load humanize %}
+{% block content %}
+<section class="hero"><div class="wrap"><div>
+<h1>Know what your crop is worth before you sell it.</h1>
+<p class="lead">Compare live mandi prices, see where your produce earns the most, and sell directly to buyers who bid in the open. No middlemen guessing your price.</p>
+<div class="cta"><a class="btn gold" href="{% url 'prices' %}">Check today’s prices</a><a class="btn ghost" href="{% url 'listings' %}">Browse the marketplace</a></div>
+<div class="stats"><div><b>{{ n_crops }}</b><span>crops tracked</span></div><div><b>{{ n_markets }}</b><span>mandis compared</span></div><div><b>{{ n_farmers }}</b><span>farmers selling</span></div><div><b>{{ n_listings }}</b><span>open listings</span></div></div>
+</div>
+<div class="board" aria-label="Biggest price moves this week"><h3><span>Biggest moves this week</span><span>₹/quintal</span></h3>
+{% for s in movers %}<a href="{% url 'commodity' s.c.pk %}"><span style="font-size:1.5rem">{{ s.c.emoji }}</span><span>{{ s.c.name }}<small>best: {{ s.best.market.name }}</small></span><span class="p">{{ s.cur|intcomma }}</span><span class="ch {% if s.change >= 0 %}up{% else %}down{% endif %}">{% if s.change >= 0 %}▲{% else %}▼{% endif %} {{ s.change }}%</span></a>{% endfor %}
+</div></div></section>
+<section class="band"><div class="wrap"><h2>Everything a farmer needs to sell at a fair price</h2><p class="muted" style="max-width:640px">From price discovery to a signed deal, all in one place.</p>
+<div class="grid g3" style="margin-top:24px">
+<div class="card feat"><div class="ico">📈</div><h3>Price trends & outlook</h3><p class="muted">30-day price history per crop, a 7-day outlook, and a check against the government MSP.</p></div>
+<div class="card feat"><div class="ico">🏪</div><h3>Compare mandis</h3><p class="muted">See every market’s min, max and modal rate side by side and find where your crop sells highest.</p></div>
+<div class="card feat"><div class="ico">🤝</div><h3>Direct marketplace</h3><p class="muted">List your produce, receive offers from verified buyers, and accept the best one.</p></div>
+<div class="card feat"><div class="ico">🔔</div><h3>Price alerts</h3><p class="muted">Set a target price. We notify you the moment any mandi crosses it.</p></div>
+<div class="card feat"><div class="ico">🧮</div><h3>Profit calculator</h3><p class="muted">Subtract transport, commission and cultivation cost to see your real take-home by mandi.</p></div>
+<div class="card feat"><div class="ico">✍️</div><h3>Crowd-sourced rates</h3><p class="muted">Seen a rate at your local mandi? Report it and help everyone nearby.</p></div>
+</div></div></section>
+<section class="band w"><div class="wrap grid g2" style="align-items:center"><div><h2>How it works</h2>
+<ol class="steps" style="padding:0"><li><b>Check the rate.</b> Open a crop and see prices across mandis.</li><li><b>List your produce.</b> Set an ask price; we show how it compares to market.</li><li><b>Receive offers.</b> Buyers bid; you accept, decline, or wait.</li><li><b>Close the deal.</b> Contact details are shared once you accept.</li></ol></div>
+<div class="stack"><h3>Latest in the marketplace</h3>
+{% for l in latest %}<a class="card row" style="text-decoration:none;color:inherit" href="{% url 'listing_detail' l.pk %}"><span>{{ l.commodity.emoji }} <b>{{ l.commodity.name }}</b> · {{ l.quantity|floatformat:"-2" }} q<br><span class="muted sm">{{ l.district }}, {{ l.state }}</span></span><b class="num">₹{{ l.ask_price|intcomma }}</b></a>{% empty %}<p class="muted">No listings yet.</p>{% endfor %}</div></div></section>
+{% if not user.is_authenticated %}<section class="band"><div class="wrap card row" style="background:var(--field);color:#fff;padding:34px"><div><h2 style="margin:0">Ready to sell smarter?</h2><span style="color:#b5cdbd">Join as a farmer or buyer. It takes a minute.</span></div><a class="btn gold" href="{% url 'register' %}">Create free account</a></div></section>{% endif %}
+{% endblock %}

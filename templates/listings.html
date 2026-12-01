@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load humanize %}{% block title %}Marketplace{% endblock %}
+{% block content %}<div class="wrap page">
+<div class="head"><div><h1>Marketplace</h1><p class="muted" style="margin:6px 0 0">Buy directly from farmers. Each ask is compared with today’s mandi average.</p></div>
+{% if user.is_authenticated and user.profile.role == 'farmer' %}<a class="btn gold" href="{% url 'listing_new' %}">+ List your produce</a>{% elif not user.is_authenticated %}<a class="btn gold" href="{% url 'register' %}">Join to trade</a>{% endif %}</div>
+<form class="filters" method="get"><div><label for="c">Crop</label><select class="input" id="c" name="commodity"><option value="">All crops</option>{% for c in commodities %}<option value="{{ c.pk }}" {% if g.commodity == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div><label for="s">State</label><input class="input" id="s" name="state" value="{{ g.state }}" placeholder="e.g. Punjab"></div>
+<div><label for="o">Sort by</label><select class="input" id="o" name="sort"><option value="">Newest</option><option value="cheap" {% if g.sort == 'cheap' %}selected{% endif %}>Lowest price</option><option value="qty" {% if g.sort == 'qty' %}selected{% endif %}>Largest quantity</option></select></div><button class="btn">Apply filters</button></form>
+<div class="grid g3">{% for l in rows %}<a class="card crop" href="{% url 'listing_detail' l.pk %}"><div class="top"><span class="em">{{ l.commodity.emoji }}</span><span class="badge">Grade {{ l.grade }}</span></div>
+<h3 style="margin:8px 0 0">{{ l.commodity.name }}</h3><span class="muted sm">{{ l.quantity|floatformat:"-2" }} quintals · {{ l.district }}, {{ l.state }}</span>
+<div class="price num">₹{{ l.ask_price|intcomma }} <small>/quintal</small></div>
+{% if l.gap is not None %}<div style="margin-top:8px"><span class="badge {% if l.gap <= 0 %}up{% else %}gold{% endif %}">{% if l.gap <= 0 %}{{ l.gap|floatformat:"-1"|cut:"-" }}% below market{% else %}{{ l.gap }}% above market{% endif %}</span></div>{% endif %}
+<div class="muted sm" style="margin-top:8px">by {{ l.farmer.username }}</div></a>
+{% empty %}<div class="card empty" style="grid-column:1/-1">No open listings match. <a href="{% url 'listings' %}">Clear filters</a></div>{% endfor %}</div></div>{% endblock %}

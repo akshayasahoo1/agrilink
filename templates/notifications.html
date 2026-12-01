@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Notifications{% endblock %}
+{% block content %}<div class="wrap page"><div class="head"><h1>Notifications</h1></div><div class="stack" style="max-width:760px">
+{% for n in rows %}<div class="card {% if not n.read %}unread{% endif %}"><div>{{ n.message }}</div><div class="muted sm">{{ n.created|timesince }} ago{% if n.link %} · <a href="{{ n.link }}">Open</a>{% endif %}</div></div>
+{% empty %}<div class="card empty"><div style="font-size:2.5rem">📭</div><p>You’re all caught up. Alerts and offer updates will appear here.</p></div>{% endfor %}</div></div>{% endblock %}
